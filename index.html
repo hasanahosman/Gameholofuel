@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misi Sel Fuel</title>
+<meta name="claude:search" content="Misi Sel Fuel (Fuel Cell Mission: Power the Town) is a bilingual Malay and English arcade sorting game about how a hydrogen fuel cell works. Players route each particle the right way: electrons through the wire to light up a night-time town, protons through the membrane, and hydrogen molecules split by the catalyst first, while water forms at the cathode. Easy, normal and challenge modes suit children to adults, with instant feedback, levels, a local high-score board and key facts at the end. Glowing neon science-exhibit look.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade, but every message teaches one true fact
+   IDEA: you ARE the fuel cell; a sleeping night town waits for your electrons
+   PICTURE: town skyline above, wire loop, PEMFC cross-section below, particles at the catalyst gate
+   COLOUR and TYPE: night #04131b, hologram cyan; H2 blue, proton amber, electron yellow, O2 red; Chakra Petch + Plus Jakarta Sans
+   LAYOUT: game card first (HUD, canvas, three big buttons), then how to play and high scores */
+:root{color-scheme:dark;--bg:#04131b;--bg2:#071c27;--panel:#0b2635;--line:#1b4a5e;--ink:#e8f7fc;--mut:#9cc0cf;--holo:#38e1ff;--h2:#5b95ff;--o2:#ff6276;--pr:#ffae42;--el:#ffe45c;--ok:#47d98a}
+:root[lang=en] .ms,:root[lang=ms] .en{display:none!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",system-ui,sans-serif;line-height:1.08;margin:0 0 .4em;text-wrap:balance;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--el);outline-offset:2px}
+.band{padding:clamp(16px,3vw,40px) max(4vw,12px)}.wrap{max-width:1180px;margin:0 auto}
+.btn{min-height:46px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:15px}
+.btn.pri{background:var(--holo);color:#02232c;border-color:var(--holo)}.btn:hover{border-color:var(--holo)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(4vw,12px);border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(22px,3vw,30px);margin:0;flex:1}.top h1 b{color:var(--holo)}
+.top .btn{min-height:42px;padding:8px 12px;font-size:14px}
+</style>
+<header class="top">
+  <h1><b>HOLO-FUEL</b> · <span class="ms">Misi Sel Fuel: Hidupkan Bandar!</span><span class="en">Fuel Cell Mission: Power the Town!</span></h1>
+  <button class="btn" id="langBtn"><span class="ms">English</span><span class="en">Bahasa Melayu</span></button>
+  <button class="btn" id="sndBtn" aria-pressed="true"><span class="ms">Bunyi</span><span class="en">Sound</span>: <span id="sndTxt">ON</span></button>
+</header>
+
+<style>
+.game{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#020b11}
+.hud{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 14px;background:var(--panel);font-weight:600;font-size:15px}
+.hud b{font:700 20px "Chakra Petch",sans-serif;color:var(--holo)}.hud .sp{flex:1}
+.hearts{color:var(--o2);letter-spacing:2px;font-size:18px}
+.stage{position:relative;height:clamp(340px,58vh,600px)}.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(92%,640px);padding:10px 16px;border-radius:12px;background:rgba(4,19,27,.92);border:1px solid var(--line);font-weight:600;font-size:15px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}.toast.ok{border-color:var(--ok)}.toast.bad{border-color:var(--o2)}.toast.lvl{border-color:var(--holo);font-size:17px}
+.ctrl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;background:var(--panel)}
+.act{min-height:74px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);font:700 clamp(15px,2vw,19px)/1.2 "Chakra Petch",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:manipulation}
+.act small{font:500 12px "Plus Jakarta Sans",sans-serif;color:var(--mut)}.act:active{transform:scale(.97)}
+.act.w{border-color:var(--el)}.act.m{border-color:#2fd0c3}.act.s{border-color:var(--h2)}
+.act:disabled{opacity:.35;cursor:default}
+.ov{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:rgba(2,11,17,.9);overflow:auto}.ov[hidden]{display:none}
+.card{width:min(640px,100%);padding:clamp(16px,3vw,28px);border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.card h2{font-size:clamp(26px,4vw,38px)}.rules{display:grid;gap:8px;margin:14px 0;padding:0;list-style:none}
+.rules li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.mode{min-height:64px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font-weight:700;font-size:15px;padding:8px}
+.mode small{display:block;font-weight:400;font-size:12px;color:var(--mut)}.mode[aria-pressed=true]{border-color:var(--holo);box-shadow:0 0 0 1px var(--holo) inset}
+.big{font:700 clamp(54px,9vw,84px)/1 "Chakra Petch",sans-serif;color:var(--holo)}.stars{font-size:38px;color:var(--el);letter-spacing:6px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.stat div{padding:10px;border-radius:10px;background:var(--bg2);font-size:13px;color:var(--mut)}.stat b{display:block;font:700 22px "Chakra Petch",sans-serif;color:var(--ink)}
+.facts{margin:10px 0;padding-left:20px;font-size:15px}.facts li{margin-bottom:4px}
+input[type=text]{min-height:46px;font:16px inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;flex:1}
+@media(max-width:520px){.modes{grid-template-columns:minmax(0,1fr)}.act small{display:none}.hud{font-size:13px}}
+</style>
+<main class="band"><div class="wrap">
+<div class="game">
+  <div class="hud" aria-live="off">
+    <span><span class="ms">Skor</span><span class="en">Score</span> <b id="hScore">0</b></span>
+    <span><span class="ms">Tahap</span><span class="en">Level</span> <b id="hLvl">1</b></span>
+    <span><span class="ms">Kombo</span><span class="en">Combo</span> <b id="hCombo">×1</b></span>
+    <span class="sp"></span>
+    <span class="hearts" id="hHearts" aria-label="lives"></span>
+    <span><span class="ms">Masa</span><span class="en">Time</span> <b id="hTime">75</b></span>
+  </div>
+  <div class="stage">
+    <canvas id="cv" aria-label="Permainan sel fuel / Fuel cell game"></canvas>
+    <div class="toast" id="toast" aria-live="polite"></div>
+
+    <div class="ov" id="ovStart">
+      <div class="card">
+        <h2><span class="ms">Anda ialah sel fuel!</span><span class="en">You are the fuel cell!</span></h2>
+        <p style="margin:0"><span class="ms">Bandar sedang gelap. Hantar setiap zarah ke laluan yang betul untuk menghasilkan elektrik dan menyalakan bandar.</span><span class="en">The town is dark. Send every particle the right way to make electricity and light up the town.</span></p>
+        <ul class="rules">
+          <li><i class="dot" style="background:var(--el)"></i><span><b class="ms">Elektron (e⁻) → WAYAR</b><b class="en">Electron (e⁻) → WIRE</b> · <span class="ms">aliran elektron = arus elektrik</span><span class="en">electron flow = electric current</span></span></li>
+          <li><i class="dot" style="background:var(--pr)"></i><span><b class="ms">Proton (H⁺) → MEMBRAN</b><b class="en">Proton (H⁺) → MEMBRANE</b> · <span class="ms">hanya proton boleh melalui membran</span><span class="en">only protons can cross the membrane</span></span></li>
+          <li><i class="dot" style="background:var(--h2)"></i><span><b class="ms">Hidrogen (H₂) → PECAHKAN</b><b class="en">Hydrogen (H₂) → SPLIT</b> · <span class="ms">pemangkin memecahkannya dahulu (mula tahap 2)</span><span class="en">the catalyst splits it first (from level 2)</span></span></li>
+        </ul>
+        <b><span class="ms">Pilih mod</span><span class="en">Choose a mode</span></b>
+        <div class="modes" id="modes">
+          <button class="mode" data-m="easy"><span class="ms">Mudah</span><span class="en">Easy</span><small><span class="ms">Kanak-kanak · ada petunjuk · tiada nyawa hilang</span><span class="en">Kids · hints · no lives lost</span></small></button>
+          <button class="mode" data-m="normal"><span class="ms">Biasa</span><span class="en">Normal</span><small><span class="ms">Remaja dan dewasa · 3 nyawa</span><span class="en">Teens and adults · 3 lives</span></small></button>
+          <button class="mode" data-m="hard"><span class="ms">Cabar</span><span class="en">Challenge</span><small><span class="ms">Pantas · untuk pakar</span><span class="en">Fast · for experts</span></small></button>
+        </div>
+        <button class="btn pri" id="startBtn" style="width:100%;min-height:54px;font-size:18px"><span class="ms">Mula misi</span><span class="en">Start mission</span></button>
+        <p style="margin:10px 0 0;font-size:13px;color:var(--mut)"><span class="ms">Papan kekunci: ↑ wayar · → membran · ruang (space) pecahkan</span><span class="en">Keyboard: ↑ wire · → membrane · space split</span></p>
+      </div>
+    </div>
+
+    <div class="ov" id="ovEnd" hidden>
+      <div class="card" id="endCard"></div>
+    </div>
+  </div>
+  <div class="ctrl">
+    <button class="act w" data-a="wire" disabled><span><span class="ms">↑ Wayar</span><span class="en">↑ Wire</span></span><small><span class="ms">litar luar</span><span class="en">external circuit</span></small></button>
+    <button class="act m" data-a="mem" disabled><span><span class="ms">→ Membran</span><span class="en">→ Membrane</span></span><small>PEM</small></button>
+    <button class="act s" data-a="split" disabled><span><span class="ms">✦ Pecahkan</span><span class="en">✦ Split</span></span><small><span class="ms">pemangkin Pt</span><span class="en">Pt catalyst</span></small></button>
+  </div>
+</div>
+</div></main>
+
+<style>
+.below{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+.below p{max-width:66ch}.eq{font:600 18px "Chakra Petch",sans-serif;padding:8px 12px;border-left:3px solid var(--holo);margin:6px 0;overflow-x:auto;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:800px){.below{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--bg2)"><div class="wrap below">
+  <div>
+    <h2 style="font-size:clamp(24px,3vw,32px)"><span class="ms">Apa yang berlaku dalam permainan ini?</span><span class="en">What is happening in this game?</span></h2>
+    <p><span class="ms">Di anod, pemangkin platinum memecahkan hidrogen kepada proton dan elektron. Membran PEM hanya membenarkan proton lalu, jadi elektron terpaksa mengalir melalui wayar. Aliran elektron itulah elektrik yang menyalakan bandar. Di katod, proton, elektron dan oksigen daripada udara bergabung menjadi air.</span><span class="en">At the anode, the platinum catalyst splits hydrogen into protons and electrons. The PEM membrane lets only protons through, so electrons must flow through the wire. That flow of electrons is the electricity that lights the town. At the cathode, protons, electrons and oxygen from the air join to form water.</span></p>
+    <div class="eq">H₂ → 2H⁺ + 2e⁻</div><div class="eq">O₂ + 4H⁺ + 4e⁻ → 2H₂O</div><div class="eq">2H₂ + O₂ → 2H₂O + <span class="ms">elektrik + haba</span><span class="en">electricity + heat</span></div>
+    <p class="note"><span class="ms">Dalam permainan, setiap 2 proton dan 2 elektron yang sampai ke katod membentuk satu titisan air.</span><span class="en">In the game, every 2 protons and 2 electrons that reach the cathode form one water drop.</span></p>
+  </div>
+  <div>
+    <h2 style="font-size:clamp(24px,3vw,32px)"><span class="ms">Skor tertinggi</span><span class="en">High scores</span></h2>
+    <table><thead><tr><th>#</th><th><span class="ms">Nama</span><span class="en">Name</span></th><th><span class="ms">Mod</span><span class="en">Mode</span></th><th style="text-align:right"><span class="ms">Skor</span><span class="en">Score</span></th></tr></thead><tbody id="lb"></tbody></table>
+    <p class="note"><span class="ms">Disimpan pada peranti ini sahaja.</span><span class="en">Saved on this device only.</span> <button class="btn" id="lbClear" style="min-height:36px;padding:4px 10px;font-size:13px"><span class="ms">Kosongkan</span><span class="en">Clear</span></button></p>
+    <p class="note">HOLO-FUEL · <span class="ms">Projek SULAM INSPIRE 2026, RARA8052, Institut Sel Fuel (SELFUEL), UKM</span><span class="en">SULAM INSPIRE 2026 project, RARA8052, Fuel Cell Institute (SELFUEL), UKM</span></p>
+  </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('mf_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mf_'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang=store.get('lang','ms');const T=o=>o[lang];
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,p)=>a+(b-a)*p,ease=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2;
+const R=(k,i)=>{const x=Math.sin(k*127.1+i*311.7)*43758.5453;return x-Math.floor(x)};
+const C={h2:'#5b95ff',o2:'#ff6276',pr:'#ffae42',el:'#ffe45c',holo:'#38e1ff',ok:'#47d98a'};
+const MODES={easy:{time:[5,4.2,3.6],lives:0,hint:true},normal:{time:[3,2.4,1.9],lives:3,hint:false},hard:{time:[2.2,1.6,1.15],lives:3,hint:false}};
+const M={
+ ok_e:{ms:'Betul! Elektron mengalir dalam wayar dan menyalakan bandar.',en:'Correct! Electrons flow through the wire and light the town.'},
+ ok_p:{ms:'Betul! Proton merentasi membran ke katod.',en:'Correct! Protons cross the membrane to the cathode.'},
+ ok_h2:{ms:'Pemangkin memecahkan H₂ kepada 2 proton dan 2 elektron!',en:'The catalyst splits H₂ into 2 protons and 2 electrons!'},
+ bad_em:{ms:'Alamak! Membran menghalang elektron. Elektron mesti melalui wayar.',en:'Oops! The membrane blocks electrons. Electrons must take the wire.'},
+ bad_pw:{ms:'Alamak! Proton tidak mengalir dalam wayar. Proton melalui membran.',en:'Oops! Protons do not flow in the wire. Protons cross the membrane.'},
+ bad_h2:{ms:'H₂ terlalu besar! Pecahkan dahulu dengan pemangkin.',en:'H₂ is too big! Split it with the catalyst first.'},
+ bad_sp:{ms:'Hanya molekul H₂ yang perlu dipecahkan.',en:'Only H₂ molecules need splitting.'},
+ slow:{ms:'Terlalu lambat! Zarah itu terlepas.',en:'Too slow! That particle got away.'},
+ l2:{ms:'Tahap 2: hidrogen kini masuk sebagai H₂. Tekan PECAHKAN!',en:'Level 2: hydrogen now arrives as H₂. Press SPLIT!'},
+ l3:{ms:'Tahap 3: bandar perlukan lebih kuasa. Lebih pantas!',en:'Level 3: the town needs more power. Faster!'},
+ full:{ms:'Seluruh bandar sudah terang!',en:'The whole town is lit!'}};
+
+/* ---------- sound ---------- */
+let snd=store.get('snd',true),ac=null;
+function beep(f,d=.12,type='sine',v=.08){if(!snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function sndUI(){$('#sndTxt').textContent=snd?'ON':'OFF';$('#sndBtn').setAttribute('aria-pressed',snd)}
+
+/* ---------- state ---------- */
+let mode=store.get('mode','normal'),S=null;
+function newState(){return{run:false,t:75,score:0,level:1,combo:0,correct:0,wrong:0,lives:MODES[mode].lives,queue:[],cur:null,movers:[],fx:[],pPool:0,ePool:0,power:0,water:0,drops:[],full:false,id:0}}
+S=newState();
+function pick(){const h=S.level>=2&&Math.random()<(S.level>=3?.4:.33);return h?'h2':(Math.random()<.5?'p':'e')}
+function refill(){while(S.queue.length<5)S.queue.push(pick())}
+function decide(){return MODES[mode].time[S.level-1]}
+function next(){refill();S.cur={type:S.queue.shift(),left:decide(),max:decide(),born:now};refill()}
+let now=0;
+
+/* ---------- geometry ---------- */
+let G=null;
+function geo(W,H){const x0=W*.05,x1=W*.95,cw=x1-x0,top=H*.5,bot=H*.92,b=[0,.09,.19,.27,.73,.81,.91,1].map(f=>x0+f*cw);
+  return{W,H,x0,x1,cw,top,bot,b,ax:(b[0]+b[1])/2,cx:(b[6]+b[7])/2,cA:(b[2]+b[3])/2,cC:(b[4]+b[5])/2,wy:H*.4,ground:H*.34,mid:(top+bot)/2,r:clamp(Math.min(W,H*1.4)/48,8,18)}}
+/* town windows, seeded once */
+const BLD=[];{let x=.08;for(let i=0;i<11;i++){const w=.055+.03*R(i,1),h=.35+.6*R(i,2);BLD.push({x,w,h});x+=w+.012}}
+const WIN=[];BLD.forEach((b,i)=>{const cols=Math.max(2,Math.round(b.w*60)),rows=Math.max(2,Math.round(b.h*7));for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)WIN.push({i,c,r,cols,rows,o:R(i*31+c,r)})});
+WIN.sort((a,b)=>a.o-b.o);WIN.forEach((w,k)=>w.k=k);
+
+/* ---------- drawing ---------- */
+function atom(c,x,y,r,col,txt){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill();if(txt&&r>=7){c.fillStyle='#03101a';c.font=`700 ${r*1.05}px "Chakra Petch",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x,y+.5)}}
+function particle(c,type,x,y,r,a=1){c.globalAlpha=a;if(type==='e')atom(c,x,y,r*.72,C.el,'e⁻');else if(type==='p')atom(c,x,y,r*.85,C.pr,'H⁺');else if(type==='h2'){atom(c,x-r*.72,y,r,C.h2,'H');atom(c,x+r*.72,y,r,C.h2,'H')}else if(type==='o2'){atom(c,x-r*.6,y,r*.8,C.o2,'O');atom(c,x+r*.6,y,r*.8,C.o2,'O')}else if(type==='w'){atom(c,x-r*.6,y-r*.4,r*.45,C.h2,'');atom(c,x+r*.6,y-r*.4,r*.45,C.h2,'');atom(c,x,y,r*.75,C.o2,'')}c.globalAlpha=1}
+function along(pts,p){let L=0;const seg=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);L+=d}let t=p*L;for(let i=0;i<seg.length;i++){if(t<=seg[i]||i===seg.length-1){const q=seg[i]?clamp(t/seg[i]):0;return[lerp(pts[i][0],pts[i+1][0],q),lerp(pts[i][1],pts[i+1][1],q)]}t-=seg[i]}}
+function txt(c,s,x,y,fs,col,al='center'){c.font=`600 ${fs}px "Chakra Petch",sans-serif`;c.textAlign=al;c.textBaseline='middle';c.lineWidth=4;c.strokeStyle='#020b11';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
+function draw(){const cv=$('#cv'),r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);const W=r.width,H=r.height,g=G=geo(W,H),fs=clamp(W/60,11,15);
+  /* sky + town */
+  const lit=Math.min(WIN.length,S.power*2),light=lit/WIN.length;
+  const sky=c.createLinearGradient(0,0,0,g.ground);sky.addColorStop(0,'#020812');sky.addColorStop(1,`rgb(${8+30*light|0},${22+40*light|0},${40+40*light|0})`);c.fillStyle=sky;c.fillRect(0,0,W,H);
+  for(let i=0;i<40;i++){c.fillStyle=`rgba(255,255,255,${.25+.4*R(i,9)})`;c.fillRect(W*R(i,7),g.ground*.7*R(i,8),1.5,1.5)}
+  BLD.forEach(b=>{const x=b.x*W,w=b.w*W,h=b.h*g.ground*.78;c.fillStyle='#0d2230';c.fillRect(x,g.ground-h,w,h)});
+  WIN.forEach(w=>{const b=BLD[w.i],x=b.x*W,bw=b.w*W,h=b.h*g.ground*.78,cw=bw/w.cols,rh=h/w.rows;const on=w.k<lit;c.fillStyle=on?'#ffe58a':'#13303f';c.fillRect(x+w.c*cw+cw*.25,g.ground-h+w.r*rh+rh*.25,cw*.5,rh*.45)});
+  if(light>0){const gl=c.createLinearGradient(0,g.ground-40,0,g.ground);gl.addColorStop(0,'rgba(255,220,120,0)');gl.addColorStop(1,`rgba(255,220,120,${.25*light})`);c.fillStyle=gl;c.fillRect(0,g.ground-40,W,40)}
+  c.fillStyle='#0a1a24';c.fillRect(0,g.ground,W,H-g.ground);
+  txt(c,`${T({ms:'Bandar',en:'Town'})}: ${Math.round(light*100)}% ${T({ms:'terang',en:'lit'})}`,W-10,14,fs,light>0?'#ffe58a':'#9cc0cf','right');
+  /* wire */
+  c.strokeStyle='#bfe3ee';c.lineWidth=3;c.lineJoin='round';c.beginPath();c.moveTo(g.ax,g.top);c.lineTo(g.ax,g.wy);c.lineTo(g.cx,g.wy);c.lineTo(g.cx,g.top);c.stroke();
+  c.strokeStyle='rgba(191,227,238,.5)';c.lineWidth=2;c.beginPath();c.moveTo(W/2,g.wy);c.lineTo(W/2,g.ground);c.stroke();
+  txt(c,T({ms:'Wayar (litar luar)',en:'Wire (external circuit)'}),(g.ax+W/2)/2,g.wy-fs,fs,'#bfe3ee');
+  /* cell */
+  const LC=['#71889a','#2c4450','#151d22','#167a82','#151d22','#2c4450','#71889a'],h=g.bot-g.top;
+  for(let i=0;i<7;i++){const xa=g.b[i],w=g.b[i+1]-xa;c.fillStyle=LC[i];c.fillRect(xa,g.top,w,h);
+    if(i===0||i===6){c.fillStyle='#0a1419';for(let k=0;k<4;k++){const cy=g.top+(k+.5)*h/4;c.fillRect(i===0?xa+w*.55:xa,cy-h/16,w*.45,h/8)}}
+    if(i===2||i===4){c.fillStyle='#dfe5e8';for(let k=0;k<8;k++)c.fillRect(xa+w*.45,g.top+(k+.5)*h/8,2,2)}
+    if(i===3){const gr=c.createLinearGradient(xa,0,xa+w,0);gr.addColorStop(0,'rgba(22,122,130,.95)');gr.addColorStop(.5,'rgba(40,180,170,.7)');gr.addColorStop(1,'rgba(22,122,130,.95)');c.fillStyle=gr;c.fillRect(xa,g.top,w,h)}}
+  c.strokeStyle='rgba(56,225,255,.55)';c.lineWidth=1.5;c.strokeRect(g.x0,g.top,g.cw,h);
+  txt(c,T({ms:'Anod (−)',en:'Anode (−)'}),(g.b[0]+g.b[3])/2,g.top-fs*.9,fs,'#e8f7fc');txt(c,T({ms:'Membran PEM',en:'PEM membrane'}),(g.b[3]+g.b[4])/2,g.top-fs*.9,fs,'#7fe0d6');txt(c,T({ms:'Katod (+)',en:'Cathode (+)'}),(g.b[4]+g.b[7])/2,g.top-fs*.9,fs,'#e8f7fc');
+  /* decorative oxygen flow at cathode */
+  for(let i=0;i<3;i++){const p=((now*.25+i/3)%1);particle(c,'o2',lerp(g.x1+g.r*2,g.cC+g.r,p),g.top+h*(.25+.25*i),g.r*.7,.55*Math.sin(p*Math.PI))}
+  /* queue */
+  const sp=g.r*2.6;S.queue.slice(0,4).forEach((ty,i)=>{const x=g.cA-sp*(i+1)-g.r*.4;if(x>g.x0+g.r*.6)particle(c,ty,x,g.mid,g.r*.8,.75-i*.12)});
+  /* current at gate */
+  if(S.cur&&S.run){const cu=S.cur,pulse=1+.08*Math.sin(now*8),x=g.cA,y=g.mid,rr=g.r*1.25*pulse;
+    c.strokeStyle='rgba(255,255,255,.15)';c.lineWidth=5;c.beginPath();c.arc(x,y,g.r*2.3,0,7);c.stroke();
+    const fr=cu.left/cu.max;c.strokeStyle=fr>.35?C.holo:C.o2;c.beginPath();c.arc(x,y,g.r*2.3,-Math.PI/2,-Math.PI/2+fr*Math.PI*2);c.stroke();
+    particle(c,cu.type,x,y,rr);
+    if(MODES[mode].hint){const hint=cu.type==='e'?T({ms:'↑ ke wayar',en:'↑ to the wire'}):cu.type==='p'?T({ms:'→ ke membran',en:'→ to membrane'}):T({ms:'✦ pecahkan',en:'✦ split'});txt(c,hint,x+g.r*2.8,y-g.r*2.6,fs+1,'#ffffff','left')}}
+  /* movers & fx */
+  S.movers.forEach(m=>{const p=clamp((now-m.t0)/m.dur),pt=along(m.pts,ease(p));let a=1;if(m.fail&&p>.6)a=1-(p-.6)/.4;particle(c,m.type,pt[0]+(m.wig?Math.sin(p*16)*g.r*.3*(1-p):0),pt[1],g.r,a)});
+  S.drops.forEach(dp=>{const p=clamp((now-dp.t0)/1.6);particle(c,'w',lerp(g.cC,g.x1+g.r*2,ease(p)),lerp(dp.y,g.bot-g.r,p),g.r*1.2,p>.85?(1-p)/.15:1)});
+  S.fx.forEach(f=>{const p=clamp((now-f.t0)/.5);c.globalAlpha=1-p;c.strokeStyle=f.col;c.lineWidth=3;c.beginPath();c.arc(f.x,f.y,g.r*(1+p*3),0,7);c.stroke();if(f.x2){c.beginPath();c.moveTo(f.x-g.r,f.y-g.r);c.lineTo(f.x+g.r,f.y+g.r);c.moveTo(f.x+g.r,f.y-g.r);c.lineTo(f.x-g.r,f.y+g.r);c.stroke()}c.globalAlpha=1});
+  txt(c,`H₂O × ${S.water}`,g.cC,(g.bot+H)/2,fs,'#9fdcff');
+}
+
+/* ---------- game logic ---------- */
+function toast(m,cls){const t=$('#toast');t.textContent=T(m);t.className='toast on '+cls;clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',cls==='lvl'?2600:1500)}
+function hud(){$('#hScore').textContent=S.score;$('#hLvl').textContent=S.level;$('#hCombo').textContent='×'+(1+Math.floor(S.combo/5));$('#hTime').textContent=Math.ceil(S.t);
+  $('#hHearts').textContent=MODES[mode].lives?'♥'.repeat(S.lives)+'♡'.repeat(Math.max(0,MODES[mode].lives-S.lives)):'';$$('.act').forEach(b=>b.disabled=!S.run)}
+function addMover(type,pts,dur,fail,onEnd,wig){S.movers.push({type,pts,t0:now,dur,fail,onEnd,wig})}
+function arrive(kind){if(kind==='p')S.pPool++;else{S.ePool++;S.power++;if(!S.full&&S.power*2>=WIN.length){S.full=true;S.score+=50;toast(M.full,'lvl');beep(880,.3,'triangle')}}
+  while(S.pPool>=2&&S.ePool>=2){S.pPool-=2;S.ePool-=2;S.water++;S.drops.push({t0:now,y:G.mid+(Math.random()-.5)*(G.bot-G.top)*.5})}}
+function good(){S.correct++;S.combo++;S.score+=10*(1+Math.floor(S.combo/5));
+  if(S.level===1&&S.correct>=10){S.level=2;toast(M.l2,'lvl');beep(660,.25,'triangle')}else if(S.level===2&&S.correct>=26){S.level=3;toast(M.l3,'lvl');beep(780,.25,'triangle')}}
+function bad(msg){S.wrong++;S.combo=0;if(MODES[mode].lives){S.lives--;}toast(msg,'bad');beep(160,.25,'sawtooth',.06);if(MODES[mode].lives&&S.lives<=0)setTimeout(end,700)}
+function act(a){if(!S.run||!S.cur)return;const ty=S.cur.type,g=G,y=g.mid;S.cur=null;
+  const yT=g.top+(g.bot-g.top)*(.2+.6*Math.random());
+  if(ty==='e'&&a==='wire'){good();beep(990,.08);addMover('e',[[g.cA,y],[g.ax,g.top],[g.ax,g.wy],[g.cx,g.wy],[g.cx,g.top],[g.cC,yT]],1.1,false,()=>arrive('e'));if(S.correct%4===1)toast(M.ok_e,'ok')}
+  else if(ty==='p'&&a==='mem'){good();beep(740,.08);addMover('p',[[g.cA,y],[g.cC,yT]],1.1,false,()=>arrive('p'),true);if(S.correct%4===2)toast(M.ok_p,'ok')}
+  else if(ty==='h2'&&a==='split'){good();beep(520,.1,'triangle');S.fx.push({x:g.cA,y,col:C.el,t0:now});const four=['p','e','p','e'].sort(()=>Math.random()-.5);S.queue.unshift(...four);toast(M.ok_h2,'ok')}
+  else{let m;if(a==='split')m=ty==='h2'?M.bad_h2:M.bad_sp;else if(ty==='h2')m=M.bad_h2;else if(ty==='e')m=M.bad_em;else m=M.bad_pw;
+    if(ty==='e'&&a==='mem')addMover('e',[[g.cA,y],[g.b[3]+2,y],[g.cA-g.r,y]],.7,true);
+    else if(ty==='p'&&a==='wire')addMover('p',[[g.cA,y],[g.ax,g.top],[g.ax,g.wy+20]],.7,true);
+    else addMover(ty,[[g.cA,y],[g.cA+g.r*1.5,y],[g.cA-g.r*2,y]],.7,true);
+    S.fx.push({x:g.cA,y,col:C.o2,t0:now,x2:true});bad(m)}
+  if(S.run)next();hud()}
+function start(){S=newState();S.run=true;$('#ovStart').hidden=true;$('#ovEnd').hidden=true;next();hud();beep(600,.12,'triangle');$('[data-a=wire]').focus()}
+function end(){if(!S.run)return;S.run=false;S.cur=null;hud();
+  const tot=S.correct+S.wrong,acc=tot?Math.round(S.correct/tot*100):0,light=Math.round(Math.min(1,S.power*2/WIN.length)*100),st=light>=100&&acc>=85?3:light>=50&&acc>=70?2:1;
+  const lb=store.get('lb',[]),qual=S.score>0&&(lb.length<5||S.score>lb[lb.length-1].score);
+  $('#endCard').innerHTML=`<h2>${T({ms:'Misi selesai!',en:'Mission complete!'})}</h2><div class="row" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div class="big">${S.score}</div><div class="stars" aria-label="${st} / 3">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div></div>
+   <div class="stat"><div>${T({ms:'Bandar terang',en:'Town lit'})}<b>${light}%</b></div><div>${T({ms:'Titisan air',en:'Water drops'})}<b>${S.water}</b></div><div>${T({ms:'Ketepatan',en:'Accuracy'})}<b>${acc}%</b></div></div>
+   <b>${T({ms:'Ingat 3 fakta ini:',en:'Remember these 3 facts:'})}</b><ol class="facts"><li>${T({ms:'Pemangkin platinum memecahkan H₂ kepada proton dan elektron.',en:'The platinum catalyst splits H₂ into protons and electrons.'})}</li><li>${T({ms:'Membran hanya membenarkan proton lalu; elektron melalui wayar, dan itulah elektrik.',en:'The membrane lets only protons through; electrons take the wire, and that is electricity.'})}</li><li>${T({ms:'Di katod, proton, elektron dan oksigen membentuk air.',en:'At the cathode, protons, electrons and oxygen form water.'})}</li></ol>
+   ${qual?`<form id="lbForm" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><input type="text" id="lbName" maxlength="12" placeholder="${T({ms:'Nama anda',en:'Your name'})}" aria-label="${T({ms:'Nama anda',en:'Your name'})}"><button class="btn" type="submit">${T({ms:'Simpan skor',en:'Save score'})}</button></form>`:''}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="again">${T({ms:'Main lagi',en:'Play again'})}</button><button class="btn" id="menu">${T({ms:'Tukar mod',en:'Change mode'})}</button></div>`;
+  $('#ovEnd').hidden=false;beep(523,.15,'triangle');setTimeout(()=>beep(784,.25,'triangle'),160);
+  const f=$('#lbForm');if(f)f.addEventListener('submit',e=>{e.preventDefault();const n=$('#lbName').value.trim().slice(0,12)||'—';const l=store.get('lb',[]);l.push({n,s:S.score,m:mode});l.sort((a,b)=>b.s-a.s);store.set('lb',l.slice(0,5));renderLb();f.outerHTML=`<p style="color:var(--ok)">${T({ms:'Skor disimpan!',en:'Score saved!'})}</p>`});
+  $('#again').addEventListener('click',start);$('#menu').addEventListener('click',()=>{$('#ovEnd').hidden=true;$('#ovStart').hidden=false})}
+function renderLb(){const l=store.get('lb',[]),mn={easy:{ms:'Mudah',en:'Easy'},normal:{ms:'Biasa',en:'Normal'},hard:{ms:'Cabar',en:'Challenge'}};
+  $('#lb').innerHTML=l.length?l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${T(mn[r.m]||mn.normal)}</td><td class="n">${Number(r.s)||0}</td></tr>`).join(''):`<tr><td colspan="4" style="color:var(--mut)">${T({ms:'Belum ada skor. Jadilah yang pertama!',en:'No scores yet. Be the first!'})}</td></tr>`}
+
+let last=performance.now();
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;now+=dt;
+  if(S.run){S.t-=dt;if(S.t<=0){S.t=0;end()}else if(S.cur){S.cur.left-=dt;if(S.cur.left<=0){const ty=S.cur.type;S.cur=null;addMover(ty,[[G.cA,G.mid],[G.cA,G.bot+G.r*3]],.7,true);bad(M.slow);if(S.run)next()}}
+    if(Math.ceil(S.t)!==+$('#hTime').textContent)hud()}
+  S.movers=S.movers.filter(m=>{if(now-m.t0>=m.dur){m.onEnd&&m.onEnd();return false}return true});
+  S.fx=S.fx.filter(f=>now-f.t0<.5);S.drops=S.drops.filter(d=>now-d.t0<1.6);
+  draw();requestAnimationFrame(frame)}
+
+/* ---------- events ---------- */
+function modeUI(){$$('.mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))}
+$('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;store.set('mode',mode);modeUI()});
+$('#startBtn').addEventListener('click',start);
+$$('.act').forEach(b=>b.addEventListener('click',()=>act(b.dataset.a)));
+document.addEventListener('keydown',e=>{if(!S.run)return;const k=e.key;let a=null;if(k==='ArrowUp'||k==='w'||k==='W')a='wire';else if(k==='ArrowRight'||k==='d'||k==='D')a='mem';else if(k===' '||k==='s'||k==='S')a='split';if(a){e.preventDefault();act(a)}});
+$('#sndBtn').addEventListener('click',()=>{snd=!snd;store.set('snd',snd);sndUI()});
+let clr=0;$('#lbClear').addEventListener('click',()=>{if(!clr){clr=1;$('#lbClear').lastElementChild.textContent=lang==='ms'?'Tekan lagi untuk sahkan':'Press again to confirm';$('#lbClear').firstElementChild.textContent=$('#lbClear').lastElementChild.textContent;setTimeout(()=>{clr=0;setLang(lang)},3000);return}store.set('lb',[]);clr=0;renderLb()});
+function setLang(l){lang=l;document.documentElement.lang=l;store.set('lang',l);renderLb();$('#lbClear').innerHTML='<span class="ms">Kosongkan</span><span class="en">Clear</span>'}
+$('#langBtn').addEventListener('click',()=>setLang(lang==='ms'?'en':'ms'));
+setLang(lang);modeUI();sndUI();hud();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
